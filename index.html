@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mahjong Tracker | 麻將紀錄</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<body>
+
+    <header>
+        <h1>🀄 Mahjong Tracker</h1>
+        <p>個人麻將戰績管理系統</p>
+    </header>
+
+    <main>
+
+        <!-- 總排名 -->
+        <section id="ranking">
+
+            <h2>🏆 麻將總排名</h2>
+
+            <div id="ranking-list">
+                尚無排名資料
+            </div>
+
+        </section>
+
+        
+        <!-- 建立對局 -->
+        <section id="setup">
+
+            <h2>建立新對局</h2>
+
+            <div class="setup-card">
+
+                <!-- 底數設定 -->
+                <label>
+                    底數
+                    <input
+                        id="base-score"
+                        type="number"
+                        min="1"
+                        step="1"
+                        value="3"
+                    >
+                </label>
+
+                <!-- 預設台數 -->
+                <label>
+                    預設台數
+                    <input
+                        id="default-tai"
+                        type="number"
+                        min="0"
+                        step="1"
+                        value="1"
+                    >
+                </label>
+
+                <!-- 玩家姓名 -->
+                <div class="player-inputs">
+
+                    <input id="playerA" placeholder="玩家 A 姓名">
+
+                    <input id="playerB" placeholder="玩家 B 姓名">
+
+                    <input id="playerC" placeholder="玩家 C 姓名">
+
+                    <input id="playerD" placeholder="玩家 D 姓名">
+
+                </div>
+
+                <button id="start-game">開始對局</button>
+
+            </div>
+
+        </section>
+
+
+        <!-- 對局畫面 -->
+        <section id="game" hidden>
+
+            <div class="game-header">
+                <h2>目前對局</h2>
+                <button id="end-game">結束對局</button>
+            </div>
+
+            <div id="player-list" class="stats">
+                <!-- 玩家卡片由 JavaScript 產生 -->
+            </div>
+
+            <h2>事件紀錄</h2>
+
+            <div id="event-list">
+                尚無紀錄
+            </div>
+
+        </section>
+
+        <!-- 歷史對局 -->
+        <section id="history">
+            <h2>歷史對局</h2>
+            <div id="history-list">
+                尚無歷史紀錄
+            </div>
+        </section>
+
+        <!-- 玩家操作視窗 -->
+        <div id="player-modal" class="modal" hidden>
+
+            <div class="modal-content">
+
+                <button id="close-modal" class="close-button">✕</button>
+
+                <h2 id="selected-player-name">玩家</h2>
+
+                <p>請選擇要記錄的項目</p>
+
+                <div class="action-buttons">
+                    <button id="false-win" class="danger-button">
+                        詐胡
+                    </button>
+
+                    <button id="self-draw" class="success-button">
+                        自摸
+                    </button>
+
+                    <button id="discard-win" class="info-button">
+                        胡牌
+                    </button>
+                </div>
+
+                <div id="event-form"></div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
