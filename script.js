@@ -758,29 +758,39 @@ function renderHistory() {
 }
 
 
-// ================================
-// 15. 計算總排名
-// ================================
+
+/* ================================
+   15. 計算總排名與玩家統計
+================================ */
 
 function renderRanking() {
 
     const rankingList = document.getElementById("ranking-list");
+    const rankingAwards = document.getElementById("ranking-awards");
 
     rankingList.innerHTML = "";
+    rankingAwards.innerHTML = "";
 
     const ranking = {};
 
+    // 建立所有玩家的統計資料
     games.forEach(game => {
+
+        const playerNames = {};
 
         game.players.forEach(player => {
 
             const name = player.name.trim();
+            playerNames[player.id] = name;
 
             if (!ranking[name]) {
                 ranking[name] = {
                     name: name,
                     total: 0,
-                    games: 0
+                    games: 0,
+                    selfDraws: 0,
+                    discards: 0,
+                    falseWins: 0
                 };
             }
 
@@ -789,26 +799,131 @@ function renderRanking() {
 
         });
 
+        // 統計每場對局的事件
+        (game.events || []).forEach(event => {
+
+            const actorName = playerNames[event.actorId];
+
+            // 自摸次數
+            if (event.type === "self-draw" && actorName) {
+                ranking[actorName].selfDraws++;
+            }
+
+            // 詐胡次數
+            if (event.type === "false-win" && actorName) {
+                ranking[actorName].falseWins++;
+            }
+
+            // 放槍次數
+            if (event.type === "discard-win") {
+
+                event.payments.forEach(payment => {
+
+                    const payerName = playerNames[payment.playerId];
+
+                    if (payerName) {
+                        ranking[payerName].discards++;
+                    }
+
+                });
+
+            }
+
+        });
+
     });
 
-    const sortedRanking = Object.values(ranking)
-        .sort((a, b) => b.total - a.total);
+    const playersRanking = Object.values(ranking);
 
-    if (sortedRanking.length === 0) {
+    if (playersRanking.length === 0) {
         rankingList.textContent = "尚無排名資料";
         return;
     }
 
-    sortedRanking.forEach((player, index) => {
+    // 排名依照總積分排序
+    playersRanking.sort((a, b) => b.total - a.total);
+
+    // 找出王者（允許並列）
+    function getWinners(key) {
+
+        const max = Math.max(...playersRanking.map(p => p[key]));
+
+        return playersRanking.filter(p => p[key] === max);
+    }
+
+    // 顯示王者卡片
+    function createAward(title, winners, value, color) {
 
         const card = document.createElement("div");
+        card.className = "award-card";
 
-        card.className = "event-item";
+        const names = winners.map(p => p.name).join("、");
 
-        const rank = document.createElement("h3");
+        card.innerHTML = `
+            <small>${title}</small>
+            <strong>${names}</strong>
+            <span style="color:${color}">${value}</span>
+        `;
+
+        rankingAwards.appendChild(card);
+    }
+
+    // 自摸王
+    const selfDrawWinners = getWinners("selfDraws");
+
+    createAward(
+        "🔥 自摸王",
+        selfDrawWinners,
+        selfDrawWinners[0].selfDraws + " 次",
+        "#16a36a"
+    );
+
+    // 積分王
+    const pointWinners = getWinners("total");
+
+    createAward(
+        "👑 積分王",
+        pointWinners,
+        (pointWinners[0].total > 0 ? "+" : "") +
+        pointWinners[0].total.toLocaleString("zh-TW"),
+        "#2563eb"
+    );
+
+    // 詐胡王
+    const falseWinWinners = getWinners("falseWins");
+
+    if (falseWinWinners[0].falseWins === 0) {
+
+        const card = document.createElement("div");
+        card.className = "award-card";
+        card.innerHTML = `
+            <small>🤦 詐胡王</small>
+            <strong>不錯不錯</strong>
+            <span>都還沒詐胡</span>
+        `;
+
+        rankingAwards.appendChild(card);
+
+    } else {
+
+        createAward(
+            "🤦 詐胡王",
+            falseWinWinners,
+            falseWinWinners[0].falseWins + " 次",
+            "#dc3545"
+        );
+
+    }
+
+    // 顯示玩家排名
+    playersRanking.forEach((player, index) => {
+
+        const card = document.createElement("div");
+        card.className = "ranking-player";
 
         const medals = ["🥇", "🥈", "🥉"];
 
+        const rank = document.createElement("h3");
         rank.textContent =
             (medals[index] || `第 ${index + 1} 名`) +
             " " + player.name;
@@ -824,10 +939,55 @@ function renderRanking() {
             player.total < 0 ? "#dc3545" : "#263b53";
 
         const count = document.createElement("small");
-
         count.textContent = `參與 ${player.games} 場對局`;
 
-        card.append(rank, score, count);
+        // 詳細統計
+        const detail = document.createElement("div");
+        detail.className = "ranking-detail";
+        detail.hidden = true;
+
+        detail.innerHTML = `
+            <div>
+                <span>🔥 自摸</span>
+                <strong>${player.selfDraws} 次</strong>
+            </div>
+
+            <div>
+                <span>🎯 放槍</span>
+                <strong>${player.discards} 次</strong>
+            </div>
+
+            <div>
+                <span>🤦 詐胡</span>
+                <strong>${player.falseWins} 次</strong>
+            </div>
+        `;
+
+        const hint = document.createElement("small");
+        hint.className = "ranking-hint";
+        hint.textContent = "▼ 點擊查看詳細戰績";
+
+        card.append(rank, score, count, hint, detail);
+
+        // 點擊展開或收起
+        function toggleDetail() {
+            detail.hidden = !detail.hidden;
+            hint.textContent = detail.hidden
+                ? "▼ 點擊查看詳細戰績"
+                : "▲ 收起詳細戰績";
+        }
+
+        card.addEventListener("click", toggleDetail);
+
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
+
+        card.addEventListener("keydown", function(e) {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toggleDetail();
+            }
+        });
 
         rankingList.appendChild(card);
 
